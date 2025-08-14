@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Más Pan — Demo Didáctica</title>
+
+
+
+  <!--
+  ✨ OBJETIVO DE ESTE ARCHIVO ✨
+  - Clonar el estilo/experiencia de una web de panadería usando SOLO HTML, CSS y JavaScript.
+  - Todo está MUY comentado para que cualquier principiante pueda cambiarlo sin miedo.
+  - Incluye: listado de productos con precios ficticios + carrito simple con persistencia en localStorage.
+
+  📌 CÓMO USAR/EDITAR
+  1) Cambia colores/tema en :root (abajo).  
+  2) Edita los textos del hero (título/subtítulo/botones).  
+  3) Modifica el catálogo en la constante PRODUCTS del <script> (nombre, precio, foto).  
+  4) El carrito funciona con "Añadir al carrito", puedes abrirlo con el icono 🛒.  
+  5) Para publicar, guarda este archivo como index.html y ábrelo con el navegador.
+
+  ⚠️ NOTA LEGAL Y DE ESTILO
+  Este es un remake didáctico inspirado en una panadería moderna. No copia recursos
+  (logos, fotos, textos) de ninguna marca. Sustituye las imágenes por las tuyas propias.
+  -->
+
+  <!-- Fuente bonita y ligera; puedes cambiarla o quitarla -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+
+    
+    
+    /* ==========================
+       🎨 TEMA (COLORES Y ESPACIADO)
+       Cambia AQUÍ para rebrandear todo el sitio en 1 minuto.
+       ========================== */
+    :root{
+      --bg: #fff8f2;          /* color de fondo general */
+      --card: #ffffff;        /* color de las tarjetas */
+      --text: #2b2b2b;        /* color de texto principal */
+      --muted: #6b6b6b;       /* color de texto secundario */
+      --brand: #c86b3c;       /* color de marca (botones, acentos) */
+      --brand-strong:#a35129; /* versión más oscura del brand */
+      --ok: #2e7d32;          /* verde para estados positivos */
+      --danger:#b00020;       /* rojo para eliminar */
+      --radius: 16px;         /* radio de borde estándar */
+      --shadow: 0 10px 30px rgba(0,0,0,.08); /* sombra suave */
+      --maxw: 1200px;         /* ancho máximo del contenido */
+      --gap: 24px;            /* separación base */
+    }
+
+    /* ==========================
+       🧱 RESETEO BÁSICO + TIPOGRAFÍA
+       ========================== */
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    img{ max-width:100%; display:block; }
+    a{ color:inherit; text-decoration: none; }
+    button{ cursor:pointer; font: inherit; }
+
+    /* Contenedor centrado */
+    .container{ width:100%; max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+
+    /* ==========================
+       🔝 CABECERA (NAVBAR)
+       ========================== */
+    header{
+      position: sticky; top:0; z-index: 50;
+      background: rgba(255, 248, 242, .72); /* semitransparente para efecto glass */
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(0,0,0,.06);
+    }
+    .nav{
+      display:flex; align-items:center; justify-content:space-between;
+      padding: 14px 0;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px; font-weight: 700; letter-spacing:.5px;
+    }
+    .brand .logo{
+      width:36px; height:36px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffd7b3, #e6a476);
+      box-shadow: var(--shadow);
+      display:grid; place-items:center; font-size:18px;
+    }
+    .nav-links{ display:flex; gap: 16px; align-items:center; }
+    .nav-links a{ opacity:.9; }
+    .nav-actions{ display:flex; gap:10px; align-items:center; }
+
+    .btn{
+      border:none; border-radius: 999px; padding: 10px 16px; font-weight:600;
+      background: var(--brand); color: white; box-shadow: var(--shadow);
+      transition: transform .08s ease, background .2s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); background: var(--brand-strong); }
+    .btn.ghost{ background: transparent; color: var(--brand); border:1px solid var(--brand); }
+    .btn.ghost:hover{ background: #fdf1ea; }
+
+    .cart-btn{
+      display:flex; align-items:center; gap:8px; position:relative;
+      background: var(--card); color: var(--text); border: 1px solid rgba(0,0,0,.08);
+    }
+    .cart-count{
+      position:absolute; top:-6px; right:-6px; background: var(--brand); color:#fff;
+      border-radius: 999px; padding: 2px 6px; font-size: 12px; line-height: 1; box-shadow: var(--shadow);
+    }
+
+    /* ==========================
+       🥖 HERO (PORTADA)
+       ========================== */
+    .hero{ padding: 48px 0 20px; }
+    .hero-inner{
+      display:grid; gap: var(--gap);
+      grid-template-columns: 1.2fr .8fr;
+      align-items:center;
+    }
+    @media (max-width: 900px){
+      .hero-inner{ grid-template-columns: 1fr; }
+    }
+    .hero h1{ font-size: clamp(28px, 5vw, 56px); margin: 0 0 10px; line-height:1.1; }
+    .hero p{ color: var(--muted); font-size: clamp(16px, 2.2vw, 18px); margin: 0 0 18px; }
+
+    .hero-card{
+      background: linear-gradient(120deg, #fff, #fff6ee 60%);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: calc(var(--radius) * 1.2);
+      padding: clamp(18px, 3vw, 28px);
+      box-shadow: var(--shadow);
+    }
+    .hero-cta{ display:flex; gap:12px; flex-wrap: wrap; }
+
+    .hero-visual{
+      position:relative; aspect-ratio: 4 / 3; border-radius: calc(var(--radius) * 1.2);
+      overflow:hidden; box-shadow: var(--shadow);
+    }
+    .hero-visual img{ width:100%; height:100%; object-fit: cover; }
+    .badge{
+      position:absolute; bottom:12px; left:12px; background: rgba(0,0,0,.7); color:#fff;
+      padding: 8px 12px; border-radius: 999px; font-size: 14px;
+    }
+
+    /* ==========================
+       🛒 LISTADO DE PRODUCTOS
+       ========================== */
+    .section{ padding: 32px 0; }
+    .section h2{ font-size: clamp(22px, 3.5vw, 32px); margin: 0 0 8px; }
+    .section p.lead{ color: var(--muted); margin: 0 0 18px; }
+
+    .grid{
+      display:grid; gap: var(--gap);
+      grid-template-columns: repeat(4, 1fr);
+    }
+    @media (max-width: 1100px){ .grid{ grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 800px){ .grid{ grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background: var(--card);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display:flex; flex-direction: column;
+    }
+    .card .media{ aspect-ratio: 4 / 3; background: #f8f4f0; overflow:hidden; }
+    .card .media img{ width:100%; height:100%; object-fit: cover; transition: transform .4s ease; }
+    .card:hover .media img{ transform: scale(1.05); }
+
+    .card .body{ padding: 14px; display:flex; flex-direction: column; gap:8px; flex:1; }
+    .price{ font-weight: 700; }
+    .add-row{ margin-top: auto; display:flex; gap:10px; align-items:center; justify-content: space-between; }
+
+    .qty-control{
+      display:flex; align-items:center; gap:4px; border:1px solid rgba(0,0,0,.08);
+      border-radius: 999px; padding: 6px;
+    }
+    .qty-control button{ background: #f5f5f5; border:none; width:28px; height:28px; border-radius: 50%; }
+    .qty-control input{ width: 36px; text-align:center; border:none; background: transparent; font-weight:600; }
+
+    /* ==========================
+       🧺 CARRITO (PANEL LATERAL)
+       ========================== */
+    .cart-drawer{
+      position: fixed; inset: 0 0 0 auto; width:min(420px, 100%);
+      background: var(--card); box-shadow: -10px 0 30px rgba(0,0,0,.15);
+      transform: translateX(100%); transition: transform .25s ease;
+      display:flex; flex-direction: column; z-index: 100;
+    }
+    .cart-drawer.open{ transform: translateX(0); }
+    .cart-header{ padding:16px; border-bottom:1px solid rgba(0,0,0,.06); display:flex; align-items:center; justify-content: space-between; }
+    .cart-items{ padding:12px; display:flex; flex-direction: column; gap:12px; overflow:auto; }
+    .cart-empty{ color: var(--muted); text-align:center; padding: 24px; }
+
+    .cart-item{ display:grid; grid-template-columns: 72px 1fr auto; align-items:center; gap:10px; background:#fff; border:1px solid rgba(0,0,0,.06); border-radius: 12px; padding:8px; }
+    .cart-item img{ width:72px; height:72px; object-fit: cover; border-radius: 8px; }
+    .cart-item .meta{ font-size:14px; }
+    .cart-item .meta .name{ font-weight:600; }
+    .cart-item .meta .price{ color: var(--muted); }
+
+    .cart-footer{ margin-top:auto; border-top:1px solid rgba(0,0,0,.06); padding: 12px; display:flex; flex-direction: column; gap:10px; }
+    .row{ display:flex; justify-content: space-between; }
+    .total{ font-weight:700; font-size: 18px; }
+
+    .checkout{ display:flex; gap:8px; }
+    .checkout .btn{ flex:1; }
+
+    /* ==========================
+       🦶 PIE DE PÁGINA
+       ========================== */
+    footer{ margin-top: 40px; padding: 24px 0; color: var(--muted); border-top:1px solid rgba(0,0,0,.06); }
+    .footer-grid{ display:grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items:center; }
+    @media (max-width:700px){ .footer-grid{ grid-template-columns: 1fr; text-align:center; } }
+
+    /* Accesibilidad (focus) */
+    :focus-visible{ outline: 3px solid #000; outline-offset: 2px; }
+
+    /* 🔹 Asegura que el botón Agregar sea visible y de tamaño completo */
+.qty-control [data-add] {
+  flex: none;             /* que no se reduzca */
+  min-width: 90px;        /* ancho mínimo para mostrar el texto completo */
+  padding: 8px 14px;      /* espacio interno suficiente */
+  background: var(--brand);
+  color: white;
+  border-radius: 999px;
+  border: none;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;    /* evita que el texto se corte en varias líneas */
+  box-shadow: var(--shadow);
+  transition: background 0.2s ease, transform 0.08s ease;
+}
+
+.qty-control [data-add]:hover {
+  background: var(--brand-strong);
+  transform: translateY(-1px);
+}
+
+  </style>
+</head>
+<body>
+  <!-- ==========================
+       🔝 NAVBAR
+       ========================== -->
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#" aria-label="Inicio">
+        <span class="logo" aria-hidden="true">🥖</span>
+        <span>Más Pan</span>
+      </a>
+      <nav class="nav-links" aria-label="Principal">
+        <!-- Cambia estos enlaces según tus secciones -->
+        <a href="#productos">Productos</a>
+        <a href="#sobre">Sobre nosotros</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn ghost" id="btn-hero-scroll">Ver catálogo</button>
+        <button class="btn cart-btn" id="btn-cart" aria-label="Abrir carrito">
+          <span>🛒</span>
+          <span>Carrito</span>
+          <span class="cart-count" id="cart-count" aria-live="polite">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================
+       🥖 HERO / PORTADA
+       ========================== -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-card">
+        <!-- Cambia el titular y descripción; usa tu historia/valor -->
+        <h1>Pan artesanal recién hecho, cada mañana</h1>
+        <p>Harinas locales, masa madre y fermentaciones lentas. Descubre nuestra selección de panes, bollería y dulces horneados con cariño.</p>
+        <div class="hero-cta">
+          <a href="#productos" class="btn">Comprar ahora</a>
+          <a href="#sobre" class="btn ghost">Conócenos</a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <!-- Sustituye la imagen por la tuya propia (puedes usar una URL externa) -->
+        <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1600&auto=format&fit=crop" alt="Pan artesanal sobre una mesa de madera" />
+        <span class="badge">⭐ 4.9 — Amado por el barrio</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================
+       🛒 PRODUCTOS
+       ========================== -->
+  <section id="productos" class="section">
+    <div class="container">
+      <h2>Nuestros productos</h2>
+      <p class="lead">Precios ficticios solo para la demo. ¡Personalízalos a tu gusto! (€)</p>
+      <div id="product-grid" class="grid" aria-live="polite">
+        <!-- Las tarjetas se generan dinámicamente con JS a partir de PRODUCTS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================
+       ℹ️ SECCIÓN SOBRE
+       ========================== -->
+  <section id="sobre" class="section">
+    <div class="container">
+      <h2>Sobre nosotros</h2>
+      <p class="lead">Somos una panadería de barrio enfocada en ingredientes sencillos y técnicas tradicionales. Cada pieza se hornea aquí mismo, con paciencia y respeto por el oficio.</p>
+    </div>
+  </section>
+
+  <!-- ==========================
+       📮 CONTACTO
+       ========================== -->
+  <section id="contacto" class="section">
+    <div class="container">
+      <h2>Contacto</h2>
+      <p class="lead">¿Pedidos especiales o consultas? Escríbenos: <a href="mailto:hola@maspan.demo">hola@maspan.demo</a></p>
+    </div>
+  </section>
+
+  <!-- ==========================
+       🧺 PANEL DEL CARRITO
+       ========================== -->
+  <aside class="cart-drawer" id="cart-drawer" aria-hidden="true" aria-label="Carrito de compra">
+    <div class="cart-header">
+      <strong>Tu carrito</strong>
+      <button class="btn ghost" id="btn-close-cart" aria-label="Cerrar carrito">Cerrar</button>
+    </div>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="cart-footer">
+      <div class="row"><span>Subtotal</span><span id="subtotal">0,00 €</span></div>
+      <div class="row"><span>Envío</span><span>Gratis</span></div>
+      <div class="row total"><span>Total</span><span id="total">0,00 €</span></div>
+      <div class="checkout">
+        <button class="btn ghost" id="btn-empty">Vaciar</button>
+        <button class="btn" id="btn-checkout">Finalizar compra</button>
+      </div>
+      <small style="color:var(--muted)">* Demo educativa — el pago no está habilitado.</small>
+    </div>
+  </aside>
+
+  <!-- ==========================
+       🧠 LÓGICA (SOLO JS VANILLA)
+       Todo el código está comentado y agrupado por secciones.
+       ========================== -->
+  <script>
+    /* ---------------------------------------------------------
+       📦 1) CATÁLOGO DE PRODUCTOS (EDITA LIBREMENTE)
+       - Cada producto tiene id, nombre, descripción, precio y foto.
+       - Para cambiar precios o nombres, modifica aquí. ¡Listo!
+       --------------------------------------------------------- */
+    const PRODUCTS = [
+      {
+        id: 'pan-campo',
+        name: 'Pan de Campo',
+        desc: 'Harina de trigo, masa madre, corteza crujiente.',
+        price: 3.20,
+        img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=1200&auto=format&fit=crop'
+      },
+      {
+        id: 'baguette',
+        name: 'Baguette Tradicional',
+        desc: 'Larga fermentación, miga aireada.',
+        price: 1.60,
+        img: 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?q=80&w=1200&auto=format&fit=crop'
+      },
+      {
+        id: 'croissant',
+        name: 'Croissant de Mantequilla',
+        desc: 'Hojaldre dorado y capas infinitas.',
+        price: 1.90,
+        img: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1200&auto=format&fit=crop'
+      },
+      {
+        id: 'brownie',
+        name: 'Brownie de Chocolate',
+        desc: 'Intenso, húmedo y con nueces.',
+        price: 2.40,
+        img: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476f?q=80&w=1200&auto=format&fit=crop'
+      },
+      {
+        id: 'galletas',
+        name: 'Galletas de Avena',
+        desc: 'Crujientes por fuera, tiernas por dentro.',
+        price: 2.10,
+        img: 'https://images.unsplash.com/photo-1540331547168-8b63109225b7?q=80&w=1200&auto=format&fit=crop'
+      },
+      {
+        id: 'tarta-manzana',
+        name: 'Tarta de Manzana',
+        desc: 'Clásica, con toque de canela.',
+        price: 12.00,
+        img: 'https://images.unsplash.com/photo-1519681391401-64d6a95f3a16?q=80&w=1200&auto=format&fit=crop'
+      },
+      {
+        id: 'focaccia',
+        name: 'Focaccia de Romero',
+        desc: 'Aceite de oliva, sal marina, romero fresco.',
+        price: 5.50,
+        img: 'https://images.unsplash.com/photo-1604908554007-0d238e28f4a9?q=80&w=1200&auto=format&fit=crop'
+      },
+      {
+        id: 'pan-integral',
+        name: 'Pan Integral 100%',
+        desc: 'Harinas integrales y semillas.',
+        price: 3.60,
+        img: 'https://images.unsplash.com/photo-1541781286675-5e1f04d6e3a7?q=80&w=1200&auto=format&fit=crop'
+      }
+    ];
+
+    /* ---------------------------------------------------------
+       🧰 2) UTILIDADES
+       - Formateo de moneda (EUR) y helpers para localStorage.
+       --------------------------------------------------------- */
+    const formatEUR = (n) => n.toLocaleString('es-ES', { style:'currency', currency:'EUR' });
+
+    const STORAGE_KEY = 'cart_v1';
+    const loadCart = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const saveCart = (cart) => localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+
+    /* ---------------------------------------------------------
+       🛍️ 3) ESTADO DEL CARRITO
+       - cart es un objeto { productId: cantidad }
+       - deriveItems() devuelve una lista "rica" con info del catálogo.
+       --------------------------------------------------------- */
+    let cart = loadCart();
+
+    function deriveItems(){
+      return Object.entries(cart).map(([id, qty])=>{
+        const p = PRODUCTS.find(x => x.id === id);
+        return { ...p, qty, lineTotal: p.price * qty };
+      });
+    }
+
+    /* ---------------------------------------------------------
+       🧩 4) RENDERIZADO DEL CATÁLOGO
+       - Creamos tarjetas bonitas con controles de cantidad + botón añadir.
+       --------------------------------------------------------- */
+    const grid = document.getElementById('product-grid');
+
+    function renderCatalog(){
+      grid.innerHTML = '';
+      PRODUCTS.forEach(p => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="media">
+            <img loading="lazy" src="${p.img}" alt="${p.name}">
+          </div>
+          <div class="body">
+            <h3 style="margin:0">${p.name}</h3>
+            <p style="margin:0; color:var(--muted)">${p.desc}</p>
+            <div class="add-row">
+              <span class="price">${formatEUR(p.price)}</span>
+             <div style="display:flex; gap:8px; align-items:center;">
+  <div class="qty-control" data-id="${p.id}">
+    <button type="button" aria-label="Restar">−</button>
+    <input type="text" value="1" inputmode="numeric" aria-label="Cantidad" />
+    <button type="button" aria-label="Sumar">+</button>
+  </div>
+  <button class="btn" data-add>Agregar</button>
+</div>
+
+        `;
+
+        // Lógica de control de cantidad y añadir
+        const qtyEl = card.querySelector('.qty-control input');
+        const [minus, plus] = card.querySelectorAll('.qty-control button');
+        const addBtn = card.querySelector('[data-add]');
+
+        minus.addEventListener('click', ()=>{
+          const v = Math.max(1, (parseInt(qtyEl.value) || 1) - 1); qtyEl.value = v;
+        });
+        plus.addEventListener('click', ()=>{
+          const v = Math.min(99, (parseInt(qtyEl.value) || 1) + 1); qtyEl.value = v;
+        });
+        qtyEl.addEventListener('input', ()=>{
+          // Sanitiza entrada (solo números 1-99)
+          let v = parseInt(qtyEl.value.replace(/\D/g,''));
+          if(isNaN(v) || v < 1) v = 1; if(v>99) v=99; qtyEl.value = v;
+        });
+        addBtn.addEventListener('click', ()=>{
+          const qty = parseInt(qtyEl.value) || 1;
+          addToCart(p.id, qty);
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    /* ---------------------------------------------------------
+       ➕ 5) FUNCIONES DEL CARRITO
+       - addToCart, removeFromCart, updateQty y clearCart.
+       --------------------------------------------------------- */
+    function addToCart(id, qty=1){
+      cart[id] = (cart[id] || 0) + qty;
+      saveCart(cart);
+      renderCart();
+      pingCount();
+      openCart();
+    }
+    function removeFromCart(id){
+      delete cart[id];
+      saveCart(cart); renderCart(); pingCount();
+    }
+    function updateQty(id, qty){
+      if(qty <= 0){ removeFromCart(id); return; }
+      cart[id] = qty; saveCart(cart); renderCart(); pingCount();
+    }
+    function clearCart(){ cart = {}; saveCart(cart); renderCart(); pingCount(); }
+
+    /* ---------------------------------------------------------
+       🧾 6) RENDERIZAR CARRITO
+       - Pinta items, totales y botones (vaciar, checkout)
+       --------------------------------------------------------- */
+    const cartItemsEl = document.getElementById('cart-items');
+    const subtotalEl = document.getElementById('subtotal');
+    const totalEl = document.getElementById('total');
+    const countEl = document.getElementById('cart-count');
+
+    function calcTotals(items){
+      const subtotal = items.reduce((sum, it) => sum + it.lineTotal, 0);
+      const shipping = 0; // envío gratis en la demo
+      const total = subtotal + shipping;
+      return { subtotal, shipping, total };
+    }
+
+    function renderCart(){
+      const items = deriveItems();
+      cartItemsEl.innerHTML = '';
+
+      if(items.length === 0){
+        cartItemsEl.innerHTML = '<div class="cart-empty">Tu carrito está vacío. ¡Añade algo rico! 🥐</div>';
+      } else {
+        items.forEach(it =>{
+          const row = document.createElement('div');
+          row.className = 'cart-item';
+          row.innerHTML = `
+            <img src="${it.img}" alt="${it.name}">
+            <div class="meta">
+              <div class="name">${it.name}</div>
+              <div class="price">${formatEUR(it.price)} × 
+                <input type="number" min="1" max="99" value="${it.qty}" aria-label="Cantidad de ${it.name}" style="width:56px;"> = <strong>${formatEUR(it.lineTotal)}</strong>
+              </div>
+            </div>
+            <button class="btn ghost" aria-label="Eliminar ${it.name}">Eliminar</button>
+          `;
+
+          // Manejadores: cambiar cantidad + eliminar
+          const qtyInput = row.querySelector('input');
+          const removeBtn = row.querySelector('button');
+          qtyInput.addEventListener('input', ()=>{
+            let v = parseInt(qtyInput.value);
+            if(isNaN(v) || v<1) v = 1; if(v>99) v = 99;
+            qtyInput.value = v;
+            updateQty(it.id, v);
+          });
+          removeBtn.addEventListener('click', ()=> removeFromCart(it.id));
+
+          cartItemsEl.appendChild(row);
+        });
+      }
+
+      // Totales
+      const { subtotal, total } = calcTotals(items);
+      subtotalEl.textContent = formatEUR(subtotal);
+      totalEl.textContent = formatEUR(total);
+
+      // Contador del icono 🛒
+      const count = items.reduce((sum, it)=> sum + it.qty, 0);
+      countEl.textContent = count;
+      countEl.setAttribute('aria-label', `${count} artículos en el carrito`);
+    }
+
+    // Pequeña animación del contador (feedback sutil al añadir)
+    function pingCount(){
+      countEl.animate([
+        { transform: 'scale(1)', offset: 0 },
+        { transform: 'scale(1.15)', offset: .4 },
+        { transform: 'scale(1)', offset: 1 }
+      ], { duration: 200, easing: 'ease-out' });
+    }
+
+    /* ---------------------------------------------------------
+       🚪 7) ABRIR/CERRAR CARRITO (PANEL)
+       --------------------------------------------------------- */
+    const drawer = document.getElementById('cart-drawer');
+    const btnCart = document.getElementById('btn-cart');
+    const btnCloseCart = document.getElementById('btn-close-cart');
+
+    function openCart(){ drawer.classList.add('open'); drawer.setAttribute('aria-hidden','false'); }
+    function closeCart(){ drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true'); }
+
+    btnCart.addEventListener('click', openCart);
+    btnCloseCart.addEventListener('click', closeCart);
+
+    // Cierra el carrito si haces click fuera (en pantallas grandes)
+    document.addEventListener('click', (e)=>{
+      if(drawer.classList.contains('open')){
+        const clickInside = drawer.contains(e.target) || btnCart.contains(e.target);
+        if(!clickInside) closeCart();
+      }
+    });
+
+    // Tecla ESC para cerrar
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeCart(); });
+
+    /* ---------------------------------------------------------
+       🧭 8) UX: BOTONES Y SCROLL SUAVE
+       --------------------------------------------------------- */
+    document.getElementById('btn-hero-scroll').addEventListener('click', ()=>{
+      document.getElementById('productos').scrollIntoView({ behavior:'smooth' });
+    });
+
+    // CTA de checkout (demo)
+    document.getElementById('btn-checkout').addEventListener('click', ()=>{
+      alert('🧾 Demo educativa: aquí conectarías tu pasarela de pago (Stripe, etc.).');
+    });
+
+    // Vaciar carrito
+    document.getElementById('btn-empty').addEventListener('click', ()=>{
+      if(confirm('¿Vaciar el carrito?')) clearCart();
+    });
+
+    /* ---------------------------------------------------------
+       🚀 9) INICIALIZACIÓN
+       --------------------------------------------------------- */
+    renderCatalog();
+    renderCart();
+  </script>
+</body>
+</html>
